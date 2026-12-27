@@ -1,0 +1,53 @@
+# The config behind the README screenshots: three well-known public projects.
+# Run it with:  python -m devhub --config examples/demo.hub.yaml
+# Their maintainers' labels stand in for "needs you" so the queue has something in it.
+
+title: Open-source demo
+
+settings:
+  poll_seconds: 300
+  health_poll_seconds: 600
+  db_path: ../data/demo.db
+
+apps:
+  - id: flask
+    name: Flask
+    description: The Python micro framework, and its CLI toolkit
+    url: https://flask.palletsprojects.com
+    repos: [pallets/flask, pallets/click]
+    health:
+      - {name: Flask docs, url: "https://flask.palletsprojects.com/en/stable/"}
+      - {name: Click docs, url: "https://click.palletsprojects.com/en/stable/"}
+      - {name: PyPI JSON API, url: "https://pypi.org/pypi/flask/json"}
+    docs: [README.md, CHANGES.rst, CONTRIBUTING.rst, "pallets/click:README.md"]
+    labels:
+      needs_you: [blocker, security, typing, tests]
+    max_issue_pages: 2
+
+  - id: httpx
+    name: HTTPX
+    description: A next-generation HTTP client for Python
+    url: https://www.python-httpx.org
+    repos: [encode/httpx]
+    health:
+      - {name: Docs site, url: "https://www.python-httpx.org/"}
+    docs: [README.md, CHANGELOG.md, "docs/*.md"]
+    labels:
+      needs_you: [external, question, wontfix, needs confirmation]
+      priority: {external: 1, question: 2}
+    max_issue_pages: 3
+
+  - id: vite
+    name: Vite
+    description: Frontend tooling
+    url: https://vite.dev
+    repos: [vitejs/vite]
+    health:
+      - {name: vite.dev, url: "https://vite.dev/"}
+      - {name: npm registry, url: "https://registry.npmjs.org/vite/latest"}
+    docs: [README.md, CONTRIBUTING.md, "packages/vite/CHANGELOG.md"]
+    labels:
+      needs_you: [p5-urgent, p4-important, regression, p3-downstream-blocker, p3-significant]
+      priority: {p5-urgent: 0, p4-important: 1, p3-significant: 2, p3-minor-bug: 2, p3-downstream-blocker: 2, p2-edge-case: 3, p2-nice-to-have: 3}
+      process_prefixes: ["p1-", "p2-", "p3-", "p4-", "p5-", "pending", "needs ", "bot:", "clarity:"]
+    max_issue_pages: 3

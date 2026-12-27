@@ -1,0 +1,31 @@
+# One app with a label-driven ship pipeline worked by AI coding agents:
+# issues move through stage:* labels while agent sessions build them, and
+# anything a person has to do is labelled needs:human.
+#
+# Copy to hub.yaml, then add `health:` entries for your own hosts.
+
+title: My apps
+
+settings:
+  poll_seconds: 30
+  health_poll_seconds: 300
+
+apps:
+  - id: my-app
+    name: My app
+    repos: [your-name/your-app]
+    docs: [STATE.md, TODOS.md, CLAUDE.md, CHANGELOG.md, README.md, DEVELOPMENT.md, "docs/*.md", "docs/decisions/*.md"]
+    # health:
+    #   - {name: Web beta, url: "https://your-web-host.example"}
+    #   - {name: Supabase API, url: "https://<project-ref>.supabase.co/auth/v1/health", expect: reachable}
+    labels:
+      needs_you: [needs:human, stage:needs-approval, decision]
+      # ai-ready marks work an agent may pick up; agent-written PRs are found by
+      # the Claude Code markers in their bodies and commits (see `agents.markers`).
+      agent: []
+      pipeline:
+        - {label: "stage:needs-approval", title: Needs approval}
+        - {label: "stage:ready", title: Ready to build}
+        - {label: "stage:implementing", title: Being built}
+        - {label: "stage:in-review", title: Draft PR, your review}
+      process_prefixes: ["stage:", "risk:", "type:", "triage:", "needs:", "human:", "ai-ready"]

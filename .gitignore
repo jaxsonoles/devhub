@@ -1,0 +1,18 @@
+# Your real config, local data and secrets never go in git.
+hub.yaml
+.env
+data/
+*.db
+*.db-journal
+
+# Build and tool output
+node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+.gstack/

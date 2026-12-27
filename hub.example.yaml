@@ -1,0 +1,58 @@
+# devhub config. Copy to hub.yaml (git-ignored) and list your own apps.
+# Every key except `apps[].repos` is optional. Full reference: README.md → "Config reference".
+
+title: My apps            # shown in the sidebar and the browser tab
+
+settings:
+  poll_seconds: 60          # how often each repo is re-read from GitHub (unchanged answers are free 304s)
+  health_poll_seconds: 300  # how often health-check URLs are fetched
+  db_path: data/hub.db      # SQLite file, relative to this config (or set HUB_DB_PATH)
+
+# Applied to every app; an app's own `labels:` / `agents:` override key by key.
+defaults:
+  labels:
+    # Open issues and PRs with any of these labels land in the app's "Needs you" queue.
+    needs_you: [needs-you]
+    # PRs with any of these labels count as agent work even if a human opened them.
+    agent: [agent, ai-generated]
+    # Label (case-insensitive) -> rank, lower is more urgent. A "Priority: P1" line
+    # in an issue body is used when no label matches.
+    priority: {p0: 0, p1: 1, p2: 2, p3: 3}
+  agents:
+    # Logins whose PRs and commits are agent work. `any_bot: true` adds every *[bot].
+    authors: [Copilot, "claude[bot]", "devin-ai-integration[bot]", "dependabot[bot]", "renovate[bot]"]
+    any_bot: true
+    # Text in a commit message or PR body that marks agent-written work.
+    markers: ["Co-Authored-By: Claude", "Generated with Claude Code", "Co-authored-by: Copilot"]
+
+apps:
+  - id: storefront                # used in URLs; lowercase, digits, dashes
+    name: Storefront
+    description: The customer-facing web shop
+    url: https://shop.example.com
+    repos:                        # the first repo is the app's "primary" repo
+      - your-org/storefront-web
+      - your-org/storefront-api
+    health:
+      - name: Website
+        url: https://shop.example.com
+      - name: API
+        url: https://api.shop.example.com/health
+        expect: reachable         # any answer below 500 counts as up (default `ok` needs 2xx/3xx)
+    docs:                         # paths or globs at the default branch's head
+      - README.md
+      - docs/*.md
+      - your-org/storefront-api:RUNBOOK.md   # "repo:path" reads from another of the app's repos
+    labels:
+      # A board of label columns, in order. Issues with none of them count as backlog.
+      pipeline:
+        - {label: "status:ready", title: Ready}
+        - {label: "status:in-progress", title: In progress}
+        - {label: "status:review", title: In review}
+
+  - id: mobile
+    name: Mobile app
+    repos: [your-org/mobile]
+    labels:
+      needs_you: [needs-you, blocked-on-owner]
+    max_issue_pages: 3            # read at most 300 open issues (default 5 pages of 100)

@@ -1,0 +1,20 @@
+# systemd user unit for a machine without Docker. Install:
+#   ln -s ~/devhub/deploy/devhub.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now devhub
+[Unit]
+Description=devhub (read-only dashboard over your apps' GitHub repos)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/devhub/backend
+EnvironmentFile=-%h/devhub/.env
+Environment=HUB_CONFIG=%h/devhub/hub.yaml
+Environment=HUB_STATIC_DIR=%h/devhub/frontend/dist
+ExecStart=%h/devhub/.venv/bin/python -m devhub --host 127.0.0.1 --port 8770
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+.git
+.env
+hub.yaml
+data
+*.db
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.egg-info
+frontend/dist
+docs/screenshots
+.gstack
