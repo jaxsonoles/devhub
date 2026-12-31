@@ -1,7 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from conftest import make_poller
-from devhub.main import create_app
+from devhub.main import create_app, is_own_host
 from devhub.poller import health_key, repo_key
 from fixtures import issue, payload, pr
 from test_poller import fake_github
@@ -113,3 +114,27 @@ def test_todo_writes_need_the_header_and_a_known_scope(tmp_path):
         assert c.delete(f"/api/todos/{t['id']}").status_code == 403
         assert c.patch(f"/api/todos/{t['id']}", json={"done": True}).status_code == 403
         assert c.get("/api/todos", params={"scope": "nope"}).status_code == 404
+
+
+def test_a_rebound_host_name_cannot_read_or_write(tmp_path):
+    """DNS rebinding: a site that points its own name at this machine counts as same-origin."""
+    evil = {"Host": "rebind.example.com:8770"}
+    with client_for(tmp_path) as c:
+        assert c.get("/api/overview", headers=evil).status_code == 403
+        assert c.post("/api/todos", json={"title": "x"}, headers={**W, **evil}).status_code == 403
+        assert c.get("/api/overview", headers={"Host": "127.0.0.1:8770"}).status_code == 200
+
+
+@pytest.mark.parametrize("host, own", [
+    ("localhost:8770", True), ("127.0.0.1:8770", True), ("[::1]:8770", True), ("nas", True),
+    ("nas.local", True), ("NAS.tail1234.ts.net", True), ("hub.example.com", True),
+    ("other.example.com", False), ("127.0.0.1.example.com", False), ("evilts.net", False), ("", False), ("[", False),
+])
+def test_own_host_names(host, own):
+    assert is_own_host(host, ("hub.example.com",)) is own
+
+
+def test_allowed_hosts_come_from_the_environment(monkeypatch):
+    from devhub.config import parse
+    monkeypatch.setenv("HUB_ALLOWED_HOSTS", " Hub.example.com, b.example.com ,")
+    assert parse({"apps": [{"id": "a", "name": "A", "repo": "o/a"}]}).allowed_hosts == ("hub.example.com", "b.example.com")

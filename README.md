@@ -118,6 +118,7 @@ apps:
 
 Environment: `GITHUB_TOKEN` / `GH_TOKEN`, `HUB_CONFIG`, `HUB_DB_PATH`,
 `HUB_STATIC_DIR`, `HUB_HOST` (default `127.0.0.1`), `HUB_PORT` (default `8770`),
+`HUB_ALLOWED_HOSTS` (comma-separated names devhub answers to behind your own domain),
 `DEVHUB_NO_GH_CLI=1` to skip the `gh` fallback.
 
 ## How it stays read-only
@@ -132,8 +133,11 @@ Environment: `GITHUB_TOKEN` / `GH_TOKEN`, `HUB_CONFIG`, `HUB_DB_PATH`,
   write and asserts no outbound request was made.
 - To-do writes need an `X-Devhub: 1` header. Browsers can't add a custom header
   cross-site without a CORS preflight, and devhub answers none, so another site
-  can't post to your list. devhub does not check the `Host` header, so this does not
-  cover DNS rebinding; don't expose it beyond loopback without a login in front.
+  can't post to your list.
+- The API answers only when the `Host` header is an IP address, `localhost` or
+  another name without a dot, a `.local` or `.ts.net` name, or one listed in
+  `HUB_ALLOWED_HOSTS`. This stops DNS rebinding. It is not a login: don't expose
+  devhub beyond loopback without one in front.
 - Markdown is rendered without raw HTML, and images in it become links instead of
   being fetched. The docs endpoint only serves files that match your `docs:` list
   at the current head. The UI uses system fonts and inline icons, so the page

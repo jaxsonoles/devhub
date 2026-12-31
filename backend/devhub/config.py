@@ -119,6 +119,7 @@ class HubConfig:
     db_path: Path = Path("data/hub.db")
     static_dir: Path | None = None
     source: Path | None = None
+    allowed_hosts: tuple[str, ...] = ()
 
     def app(self, app_id: str) -> App | None:
         return next((a for a in self.apps if a.id == app_id), None)
@@ -290,6 +291,7 @@ def parse(data: Any, source: Path | None = None) -> HubConfig:
         db_path=db if db.is_absolute() else base / db,
         static_dir=(Path(static) if Path(static).is_absolute() else base / static) if static else None,
         source=source,
+        allowed_hosts=tuple(h.strip().lower() for h in os.environ.get("HUB_ALLOWED_HOSTS", "").split(",") if h.strip()),
     )
 
 
