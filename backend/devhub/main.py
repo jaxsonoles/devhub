@@ -8,13 +8,15 @@ GitHub (see github.py and tests/test_readonly.py).
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -33,6 +35,22 @@ GLOBAL = "global"
 # Browsers can't send a custom header cross-site without a CORS preflight, and
 # devhub answers no preflights, so requiring one blocks drive-by form posts.
 WRITE_HEADER = "x-devhub"
+
+
+def is_own_host(host: str, allowed: tuple[str, ...] = ()) -> bool:
+    """Whether a Host header names this server. Another site can point its own
+    name at this machine (DNS rebinding) and its pages then count as devhub's
+    own. It can't do that with an IP address, a name without a dot, .local or
+    Tailscale's ts.net, so only those and HUB_ALLOWED_HOSTS pass."""
+    try:
+        name = urlsplit(f"//{host}").hostname or ""
+    except ValueError:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return bool(name) and ("." not in name or name.endswith((".local", ".ts.net")) or name in allowed)
 
 
 class TodoIn(BaseModel):
@@ -74,7 +92,12 @@ def create_app(config: HubConfig | None = None, poller: Poller | None = None, st
             task.cancel()
         await poller.gh.aclose()
 
-    app = FastAPI(title="devhub", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    def require_own_host(request: Request) -> None:
+        if not is_own_host(request.headers.get("host", ""), cfg.allowed_hosts):
+            raise HTTPException(403, "unknown host name: add it to HUB_ALLOWED_HOSTS")
+
+    app = FastAPI(title="devhub", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
+                  dependencies=[Depends(require_own_host)])
     app.add_middleware(GZipMiddleware, minimum_size=2048)
 
     def p() -> Poller:
